@@ -213,10 +213,8 @@ that the arguments are actually unused.
 
 Use `import` statements for packages and modules only, not for individual
 classes or functions. Classes imported from the
-[typing module](#typing-imports),
-[typing_extensions module](https://github.com/python/typing/tree/master/typing_extensions),
-and redirects from the
-[six.moves module](https://six.readthedocs.io/#module-six.moves)
+[typing module](#typing-imports) and
+[typing_extensions module](https://github.com/python/typing/tree/master/typing_extensions)
 are exempt from this rule.
 
 <a id="s2.2.1-definition"></a>
@@ -720,7 +718,6 @@ Yes:  for key in adict: ...
       if obj in alist: ...
       for line in afile: ...
       for k, v in adict.items(): ...
-      for k, v in six.iteritems(adict): ...
 ```
 
 ```python
@@ -1404,43 +1401,19 @@ source file to start using more modern Python syntax features today. Once you no
 longer need to run on a version where the features are hidden behind a
 `__future__` import, feel free to remove those lines.
 
-In code that may execute on versions as old as 3.5 rather than >= 3.7, import:
-
-```python
-from __future__ import generator_stop
-```
-
-For legacy code with the burden of continuing to support 2.7, import:
-
-```python
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-```
-
 For more information read the
 [Python future statement definitions](https://docs.python.org/3/library/__future__.html)
 documentation.
+
+In code running on Python 3.10+, `from __future__ import annotations` is
+useful for enabling postponed evaluation of annotations
+([PEP 563](https://www.python.org/dev/peps/pep-0563/)).
 
 Please don't remove these imports until you are confident the code is only ever
 used in a sufficiently modern environment. Even if you do not currently use the
 feature a specific future import enables in your code today, keeping it in place
 in the file prevents later modifications of the code from inadvertently
 depending on the older behavior.
-
-Use other `from __future__` import statements as you see fit. We did not include
-`unicode_literals` in our recommendations for 2.7 as it was not a clear win due
-to implicit default codec conversion consequences it introduced in many places
-within 2.7. Most dual-version 2-and-3 code was better off with explicit use of
-`b''` and `u''` bytes and unicode string literals where necessary.
-
-##### The six, future, and past libraries
-
-When your project still needs to support use under both Python 2 and 3, use the
-[six](https://pypi.org/project/six/),
-[future](https://pypi.org/project/future/), and
-[past](https://pypi.org/project/past/) libraries as you see fit. They exist to
-make your code cleaner and life easier.
 
 <a id="s2.21-type-annotated-code"></a>
 <a id="s2.21-typed-code"></a>
@@ -2546,9 +2519,7 @@ grouped from most generic to least generic:
 1.  Python future import statements. For example:
 
     ```python
-    from __future__ import absolute_import
-    from __future__ import division
-    from __future__ import print_function
+    from __future__ import annotations
     ```
 
     See [above](#from-future-imports) for more information about those.
@@ -3261,45 +3232,21 @@ def check_length(x: AnyStr) -> AnyStr:
 <a id="typing-strings"></a>
 #### 3.19.11 String types 
 
-The proper type for annotating strings depends on what versions of Python the
-code is intended for.
-
-Prefer to use `str`, though `Text` is also acceptable. Be consistent in using
-one or the other. For code that deals with binary data, use `bytes`. For Python
-2 compatible code that processes text data (`str` or `unicode` in Python 2,
-`str` in Python 3), use `Text`.
+Use `str` for text data and `bytes` for binary data.
 
 ```python
-def deals_with_text_data_in_py3(x: str) -> str:
+def deals_with_text_data(x: str) -> str:
   ...
 def deals_with_binary_data(x: bytes) -> bytes:
   ...
-def py2_compatible_text_data_processor(x: Text) -> Text:
-  ...
 ```
 
-In some uncommon Python 2 compatibility cases, `str` may make sense instead of
-`Text`, typically to aid compatibility when the return types aren't the same
-between Python 2 and Python 3. Never use `unicode` as it doesn't exist in Python
-3. The reason this discrepancy exists is because `str` means something different
-in Python 2 than in Python 3.
-
-No:
+If the type can be either bytes or text, use `Union`.
 
 ```python
-def py2_code(x: str) -> unicode:
-  ...
-```
-
-If the type can be either bytes or text, use `Union`, with the appropriate text
-type.
-
-```python
-from typing import Text, Union
+from typing import Union
 ...
-def py3_only(x: Union[bytes, str]) -> Union[bytes, str]:
-  ...
-def py2_compatible(x: Union[bytes, Text]) -> Union[bytes, Text]:
+def accepts_both(x: Union[bytes, str]) -> Union[bytes, str]:
   ...
 ```
 
